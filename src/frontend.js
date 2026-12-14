@@ -1,10 +1,24 @@
 (function () {
 	const SELECTOR = ".eb-cd-wrapper > .eb-cd-inner";
 
+	// Countdowns already ticking. Kept by element identity, not a DOM attribute:
+	// markup copied after init (slider loop clones, popups that copy innerHTML)
+	// would carry an attribute over and the copy would never start.
+	const started = new WeakSet();
+
 	const initCountdown = (element) => {
 		// Each countdown starts once, even if init runs again over the same markup.
-		if (element.hasAttribute("data-eb-cd-init")) return;
-		element.setAttribute("data-eb-cd-init", "");
+		if (started.has(element)) return;
+		started.add(element);
+
+		// Stop ticking once the countdown leaves the page (AJAX swap, closed popup),
+		// and let it start again if the same element is put back.
+		const detached = (id) => {
+			if (element.isConnected) return false;
+			clearInterval(id);
+			started.delete(element);
+			return true;
+		};
 
 		const fakeElement = { textContent: "3e" };
 
@@ -126,6 +140,7 @@
 
 			timeLeft(evergreenTarget());
 			const intervalIdEver = setInterval(() => {
+				if (detached(intervalIdEver)) return;
 				timeLeft(evergreenTarget(), canStop() ? intervalIdEver : null);
 			}, 1000);
 		}
@@ -136,6 +151,7 @@
 			timeLeft(deadlineTimeStamp || 0);
 
 			const intervalId = setInterval(() => {
+				if (detached(intervalId)) return;
 				timeLeft(deadlineTimeStamp || 0, intervalId);
 			}, 1000);
 		}
