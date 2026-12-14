@@ -478,6 +478,13 @@ function Inspector({ attributes, setAttributes }) {
 													onChange={() =>
 														setAttributes({
 															recurringCountdown: !recurringCountdown,
+															// An end date already in the past would stop the
+															// countdown the moment recurring is switched on.
+															...(!recurringCountdown &&
+															recurringCountdownEnd &&
+															recurringCountdownEnd < Date.now()
+																? { recurringCountdownEnd: undefined }
+																: {}),
 														})
 													}
 													help={__(
