@@ -98,17 +98,46 @@ class Countdown_Helper
                 true
             );
 
-            wp_localize_script('countdown-controls-util', 'EssentialBlocksLocalize', array(
-                'eb_wp_version' => (float) get_bloginfo('version'),
-                'rest_rootURL' => get_rest_url(),
+            /**
+             * `CountdownBlockLocalize`, not `EssentialBlocksLocalize`.
+             *
+             * `wp_localize_script()` emits a plain global `var`. Every plugin in
+             * the Essential Blocks family emitted the same name, so the last one
+             * printed replaced everyone else's data, and the bundles read it at
+             * render time. This object had no `responsiveBreakpoints`, so when it
+             * printed last every sibling's editor media queries became
+             * `max-width: undefinedpx`; with Essential Blocks core active it also
+             * replaced core's object.
+             *
+             * The build maps the bundle's free `EssentialBlocksLocalize` /
+             * `eb_conditional_localize` references onto these names via
+             * `config/localize.js` (see `config/modules.webpack.config.js`).
+             * Keep the two in sync.
+             */
+            wp_localize_script('countdown-controls-util', 'CountdownBlockLocalize', array(
+                'eb_wp_version'         => (float) get_bloginfo('version'),
+                'rest_rootURL'          => get_rest_url(),
+                // supportPanel builds image paths off this.
+                'eb_plugins_url'        => COUNTDOWN_ADMIN_URL,
+                'ajax_url'              => admin_url('admin-ajax.php'),
+                // StyleComponent builds the editor's tablet/mobile media queries
+                // from this; without it they render as `max-width: undefinedpx`.
+                'responsiveBreakpoints' => self::get_responsive_breakpoints(),
+                // typography-control-v2 disables Google fonts only on "false".
+                'googleFont'            => 'true',
+                'fontAwesome'           => 'false',
+                // ebConditionalRegisterBlockType() destructures `all_blocks`, and
+                // supportPanel indexes `all_blocks_default` without a guard.
+                'all_blocks'            => (object) array(),
+                'all_blocks_default'    => (object) array(),
             ));
 
             if ($pagenow == 'post-new.php' || $pagenow == 'post.php') {
-                wp_localize_script('countdown-controls-util', 'eb_conditional_localize', array(
+                wp_localize_script('countdown-controls-util', 'CountdownBlockConditionalLocalize', array(
                     'editor_type' => 'edit-post'
                 ));
             } else if ($pagenow == 'site-editor.php' || $pagenow == 'themes.php') {
-                wp_localize_script('countdown-controls-util', 'eb_conditional_localize', array(
+                wp_localize_script('countdown-controls-util', 'CountdownBlockConditionalLocalize', array(
                     'editor_type' => 'edit-site'
                 ));
             }
@@ -121,6 +150,44 @@ class Countdown_Helper
                 'all'
             );
         }
+    }
+
+    /**
+     * Responsive breakpoints handed to the editor controls.
+     *
+     * Defaults match the values the frontend style handler generates against
+     * (tablet 1024, mobile 767). If Essential Blocks is active and the user has
+     * customised its breakpoints, honour that instead.
+     *
+     * @return array{tablet:int,mobile:int}
+     */
+    public static function get_responsive_breakpoints()
+    {
+        $breakpoints = array(
+            'tablet' => 1024,
+            'mobile' => 767,
+        );
+
+        $eb_settings = get_option('eb_settings', array());
+        if (!is_array($eb_settings) || empty($eb_settings['responsiveBreakpoints'])) {
+            return $breakpoints;
+        }
+
+        $saved = $eb_settings['responsiveBreakpoints'];
+        if (is_string($saved)) {
+            $saved = json_decode($saved, true);
+        }
+        if (!is_array($saved)) {
+            return $breakpoints;
+        }
+
+        foreach (array('tablet', 'mobile') as $device) {
+            if (isset($saved[$device]) && is_numeric($saved[$device]) && (int) $saved[$device] > 0) {
+                $breakpoints[$device] = (int) $saved[$device];
+            }
+        }
+
+        return $breakpoints;
     }
 
     /**
