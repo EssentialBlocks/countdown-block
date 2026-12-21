@@ -718,7 +718,7 @@ function Inspector({ attributes, setAttributes }) {
 
 										<ResponsiveRangeController
 											noUnits
-											baseLabel={__("Space Between Boxs", "essential-blocks")}
+											baseLabel={__("Space Between Boxes", "essential-blocks")}
 											controlName={boxsSpaceConst}
 											resRequiredProps={resRequiredProps}
 											min={0}
