@@ -93,7 +93,7 @@ Yes, it will work with any standard WordPress theme.
 
 == Changelog ==
 
-= 1.5.4 - 17/12/2026 =
+= 1.5.4 - 22/12/2026 =
 * Added: Recurring evergreen countdown restarts without page reload
 * Fixed: Time from hidden units carries to the next shown unit
 * Fixed: Copied countdowns not starting
