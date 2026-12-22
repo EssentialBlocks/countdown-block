@@ -1,6 +1,6 @@
 {
 	"name": "countdown",
-	"version": "1.5.3",
+	"version": "1.5.4",
 	"description": "Highlight Upcoming Events With Countdown Timer",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
@@ -12,7 +12,8 @@
 		"typescript": "^4.9.5"
 	},
 	"scripts": {
-		"build": "wp-scripts build",
+		"build": "wp-scripts build && npm run build:controls",
+		"build:controls": "cd controls && ./node_modules/.bin/wp-scripts build --config ../config/modules.webpack.config.js",
 		"format:js": "wp-scripts format-js",
 		"lint:css": "wp-scripts lint-style",
 		"lint:js": "wp-scripts lint-js",
